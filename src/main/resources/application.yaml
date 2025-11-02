@@ -1,0 +1,60 @@
+server:
+  tomcat:
+    max-threads: 200
+  compression:
+    enabled: true
+
+spring:
+  application:
+    name: orders
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      group-id: orders-default
+      max-poll-records: 200
+      enable-auto-commit: false
+    listener:
+      ack-mode: RECORD
+    properties:
+      spring.json.trusted.packages: "org.example.orders.*"
+      spring.json.add.type.headers: false
+  datasource:
+    url: jdbc:h2:mem:ordersdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+topics:
+  orders-raw: orders.raw
+  orders-to-email: orders.toEmail
+  dlt: orders.dlt
+
+dbLogger:
+  concurrency: 2
+emailWorker:
+  concurrency: 2
+
+resilience4j:
+  ratelimiter:
+    instances:
+      email:
+        limit-for-period: 50
+        limit-refresh-period: 1s
+        timeout-duration: 50ms
+  bulkhead:
+    instances:
+      email:
+        max-concurrent-calls: 10
+
+email:
+  mock:
+    latency-ms: 25
